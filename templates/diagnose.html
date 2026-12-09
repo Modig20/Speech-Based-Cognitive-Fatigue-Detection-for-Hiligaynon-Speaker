@@ -3,48 +3,50 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Diagnostic Studio</title>
+  <meta name="theme-color" content="#f4f7fb">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%2316415c'/%3E%3Ctext x='32' y='41' font-size='22' font-family='Arial' font-weight='700' text-anchor='middle' fill='white'%3EFR%3C/text%3E%3C/svg%3E">
+  <title>Researcher Studio · Fatigue Research</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
   <link rel="stylesheet" href="/static/app.css">
 </head>
-<body class="min-h-screen bg-slate-50 text-slate-900">
-  <main class="mx-auto max-w-7xl px-4 py-8">
-    {% if not model_available %}<div role="status" class="mb-6 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-900">The diagnostic model is not installed yet. {{ model_missing_message }} Audio collection, session history, and other pages remain available.</div>{% endif %}
-    <div class="mb-6"><a href="/" class="text-sm text-blue-700">← Home</a><h1 class="mt-2 text-3xl font-bold text-blue-700">Researcher Diagnostic Studio</h1></div>
-    <div class="grid gap-6 lg:grid-cols-[1.5fr_1fr]">
-      <section class="portal-card">
-        <h2 class="portal-heading">Audio Analysis</h2>
-        <label class="mt-4 block rounded-xl border-2 border-dashed border-blue-200 bg-blue-50 p-6 text-center">
-          <input id="audioFile" type="file" accept=".wav,.mp3,.m4a,.ogg,audio/*" class="block w-full">
-          <span class="mt-2 block text-sm text-slate-600">WAV, MP3, M4A, or OGG</span>
-        </label>
-        <div id="melPlot" class="mt-5 min-h-[360px]"></div>
-        <div id="melStats" class="mt-4"></div>
-      </section>
-      <section class="portal-card">
-        <h2 class="portal-heading">Fatigue Classification</h2>
-        <div id="predictionEmpty" class="mt-4 text-sm text-slate-500">Upload audio to run classification.</div>
-        <div id="predictionCard" class="hidden mt-4"></div>
-        <div id="probabilityPlot" class="mt-4 min-h-[240px]"></div>
-        <div id="attentionPlot" class="mt-5 min-h-[240px]"></div>
-        <div id="tipsCard" class="mt-5"></div>
-      </section>
+<body>
+  <header class="site-header">
+    <div class="site-header-inner">
+      <a class="brand" href="/" aria-label="Fatigue Research Portal home"><span class="brand-mark" aria-hidden="true">FR</span><span><strong>Fatigue Research</strong><small>Hiligaynon Speakers</small></span></a>
+      <nav class="main-nav" aria-label="Main navigation"><a href="/">Home</a><a href="/collect">Participant Portal</a><a href="/diagnose" aria-current="page">Researcher Studio</a></nav>
     </div>
+  </header>
+  <main class="page-shell studio-shell">
+    <div class="page-heading-row studio-heading"><div><p class="eyebrow">RESEARCHER &amp; PANELIST PORTAL</p><h1>Diagnostic Studio</h1><p class="lead">Analyze a speech recording and inspect its acoustic features and model output.</p></div></div>
+    {% if not model_available %}<div class="notice notice-warning" id="modelNotice" role="status"><span class="notice-icon" aria-hidden="true">!</span><div><strong>Prediction model not installed</strong><p>{{ model_missing_message }}. The rest of this page is available; predictions will work after the model is added.</p></div></div>{% endif %}
 
-    <section class="portal-card mt-6">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <h2 class="portal-heading">Live Session Table</h2>
-        <a href="/api/export-csv" class="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white">Download CSV</a>
-      </div>
-      <div class="mt-4 overflow-x-auto">
-        <table class="min-w-full text-left text-sm">
-          <thead id="sessionsHead" class="bg-slate-100"></thead>
-          <tbody id="sessionsBody"></tbody>
-        </table>
-      </div>
+    <section class="portal-card upload-panel" aria-labelledby="uploadTitle">
+      <div class="section-heading"><div><p class="step-kicker">AUDIO INPUT</p><h2 id="uploadTitle">Analyze a recording</h2></div><span class="duration-chip">15 sec window</span></div>
+      <label id="dropZone" class="drop-zone" for="audioFile"><span class="upload-icon" aria-hidden="true">↑</span><span class="drop-title">Choose or drop an audio file</span><span class="drop-subtitle">WAV, MP3, M4A, or OGG · audio is processed for this analysis</span><input id="audioFile" type="file" accept=".wav,.mp3,.m4a,.ogg,audio/wav,audio/mpeg,audio/mp4,audio/ogg" aria-describedby="fileInfo analysisStatus"></label>
+      <div id="fileInfo" class="file-info" aria-live="polite"></div>
+      <div id="analysisStatus" class="status-box" role="status" aria-live="polite" hidden></div>
     </section>
+
+    <section id="results" class="results-stack" hidden aria-live="polite">
+      <section class="result-section portal-card" aria-labelledby="predictionCard">
+        <p class="step-kicker">MODEL OUTPUT</p><div id="predictionCard"></div>
+        <div id="borderlineWarning" class="notice notice-warning" hidden role="status"><span class="notice-icon" aria-hidden="true">!</span><div><strong>Close class probabilities</strong><p>The top two classes are within 15 percentage points. Treat this result as uncertain.</p></div></div>
+        <div class="confidence-panel"><h3>Class confidence</h3><div id="confidenceBars" class="confidence-bars"></div></div>
+      </section>
+
+      <section class="result-section portal-card" aria-labelledby="melHeading"><div class="section-heading"><div><p class="step-kicker">ACOUSTIC FEATURES</p><h2 id="melHeading">Mel-spectrogram</h2></div><span class="chart-note">128 Mel bins · dB</span></div><div id="melPlot" class="chart-frame" aria-label="Mel-spectrogram chart"></div><div id="melStats" class="stats-grid"></div></section>
+
+      <section class="result-section portal-card" aria-labelledby="attentionHeading"><div class="section-heading"><div><p class="step-kicker">TEMPORAL MODEL FOCUS</p><h2 id="attentionHeading">Attention over time</h2></div><span id="peakTime" class="chart-note"></span></div><div id="attentionPlot" class="chart-frame chart-frame-short" aria-label="Temporal attention chart"></div></section>
+
+      <section class="result-section interpretation-panel" aria-labelledby="interpretationHeading"><p class="step-kicker">FILE-SPECIFIC SUMMARY</p><h2 id="interpretationHeading">What this graph shows</h2><p id="interpretationEn" class="body-copy"></p><p id="interpretationHil" class="body-copy language-secondary"></p></section>
+
+      <section class="result-section portal-card recovery-panel" aria-labelledby="tipsHeading"><p class="step-kicker">GENERAL WELL-BEING</p><h2 id="tipsHeading">Recovery suggestions</h2><div id="tipsCard"></div><p id="disclaimer" class="disclaimer">This is an acoustic screening result, not a clinical or medical diagnosis.</p></section>
+    </section>
+
+    <section class="portal-card sessions-panel" aria-labelledby="sessionsTitle"><div class="section-heading session-heading"><div><p class="step-kicker">SUPABASE RECORDS</p><h2 id="sessionsTitle">Research sessions</h2></div><div class="session-actions"><button id="refreshSessions" class="button button-secondary" type="button">Refresh</button><a id="exportCsv" class="button button-primary" href="/api/export-csv">Export CSV</a></div></div><p id="sessionsStatus" class="field-help" role="status" aria-live="polite">Loading saved sessions…</p><div class="table-scroll" tabindex="0" role="region" aria-label="Saved sessions table; scroll horizontally to view all columns"><table class="session-table"><thead id="sessionsHead"></thead><tbody id="sessionsBody"></tbody></table></div></section>
+    <p class="home-note">Research use only. Results do not replace professional assessment or clinical diagnosis.</p>
   </main>
-  <script src="/static/diagnose.js"></script>
+  <script src="/static/diagnose.js" defer></script>
 </body>
 </html>
