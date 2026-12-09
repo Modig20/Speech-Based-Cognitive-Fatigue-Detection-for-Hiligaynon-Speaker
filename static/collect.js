@@ -57,7 +57,7 @@
       <h3>${index + 1}. <span data-en="${task.name} task" data-hil="${escapeAttr(task.hil)}">${task.name} task</span></h3>
       <ol class="task-prompts">${task.prompts.en.map((prompt, promptIndex) => `<li data-en="${escapeAttr(prompt)}" data-hil="${escapeAttr(task.prompts.hil[promptIndex])}">${escapeAttr(prompt)}</li>`).join("")}</ol>
       <label class="drop-area" data-drop-area="${task.name}" for="audio-${task.name}">
-        <strong>Choose or drop audio</strong><span>15 seconds · WAV, MP3, M4A, OGG</span>
+        <strong>Choose or drop audio</strong><span>WAV, MP3, M4A, OGG · max ${escapeAttr(taskRoot.dataset.maxUploadMb)} MB</span>
         <input id="audio-${task.name}" type="file" data-task="${task.name}" accept=".wav,.mp3,.m4a,.ogg,audio/wav,audio/mpeg,audio/mp4,audio/ogg" aria-label="Upload ${task.name} task recording">
       </label>
       <p class="task-feedback" id="feedback-${task.name}" aria-live="polite">No file selected.</p>

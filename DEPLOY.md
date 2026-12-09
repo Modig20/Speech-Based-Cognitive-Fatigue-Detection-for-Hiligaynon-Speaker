@@ -4,7 +4,7 @@
 2. In Render, choose **New + → Web Service**, connect the repository, and select the **Docker** runtime.
 3. Choose the free instance type and deploy. The Dockerfile uses Render's `PORT` value and defaults to 8000 locally.
 4. In the service's **Environment** tab, add `SUPABASE_URL` and `SUPABASE_KEY` using your Supabase project values.
-5. Add `fatigue_cnn_attention.tflite` to the repository root and push it to enable predictions. Until then, the app starts normally and prediction returns HTTP 503 with instructions.
+5. Ensure `models/fatigue_cnn_attention.tflite` is in the repository to enable predictions. Until then, the app starts normally and prediction returns HTTP 503 with instructions.
 6. Open the deployed service URL and check `/`, `/collect`, and `/diagnose`.
 
 The free instance sleeps after 15 minutes idle and can take about 60 seconds to wake. Open the URL a minute before a demo.
