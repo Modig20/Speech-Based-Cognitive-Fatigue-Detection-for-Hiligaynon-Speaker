@@ -7,8 +7,7 @@ fixed 15.0-second temporal windowing, and deterministic (128, 1500, 1) Mel-spect
 """
 
 import io
-from typing import BinaryIO, Union
-import librosa
+from typing import BinaryIO, Iterator, Tuple, Union
 import numpy as np
 from pydub import AudioSegment
 import soundfile as sf
@@ -21,6 +20,7 @@ N_FFT: int = 400          # 25 ms window at 16 kHz
 HOP_LENGTH: int = 160     # 10 ms step at 16 kHz
 N_MELS: int = 128         # 128 Mel-frequency bins
 TARGET_FRAMES: int = 1500 # Deterministic temporal dimension
+MULTI_WINDOW_ANCHORS: Tuple[float, ...] = (0.12, 0.23, 0.34, 0.45, 0.56, 0.67, 0.78, 0.90)
 
 
 def standardize_audio(file_input: Union[bytes, BinaryIO, str]) -> bytes:
@@ -34,8 +34,34 @@ def standardize_audio(file_input: Union[bytes, BinaryIO, str]) -> bytes:
     Returns:
         bytes: Raw WAV audio bytes formatted to 16 kHz, 16-bit mono.
     """
+    raw_wav = None
+    if isinstance(file_input, (bytes, bytearray)):
+        raw_wav = bytes(file_input) if bytes(file_input)[8:12] == b"WAVE" else None
+    elif isinstance(file_input, str) and file_input.lower().endswith(".wav"):
+        raw_wav = file_input
+    elif hasattr(file_input, "read"):
+        file_input.seek(0)
+        candidate = file_input.read()
+        file_input.seek(0)
+        raw_wav = candidate if candidate[8:12] == b"WAVE" else None
+
+    if raw_wav is not None:
+        y, sr = sf.read(io.BytesIO(raw_wav) if isinstance(raw_wav, bytes) else raw_wav, dtype="float32")
+        if y.ndim > 1:
+            y = np.mean(y, axis=1)
+        if sr != TARGET_SR:
+            import librosa
+            y = librosa.resample(y, orig_sr=sr, target_sr=TARGET_SR)
+        output_buffer = io.BytesIO()
+        sf.write(output_buffer, y, TARGET_SR, format="WAV", subtype="PCM_16")
+        return output_buffer.getvalue()
+
     if isinstance(file_input, (bytes, bytearray)):
         audio_stream = io.BytesIO(file_input)
+        segment = AudioSegment.from_file(audio_stream)
+    elif hasattr(file_input, "read"):
+        file_input.seek(0)
+        audio_stream = io.BytesIO(file_input.read())
         segment = AudioSegment.from_file(audio_stream)
     elif hasattr(file_input, "read"):
         file_input.seek(0)
@@ -54,10 +80,10 @@ def standardize_audio(file_input: Union[bytes, BinaryIO, str]) -> bytes:
     return output_buffer.getvalue()
 
 
-def load_and_trim_audio(
+def load_and_trim_audio_with_metadata(
     audio_source: Union[str, bytes, BinaryIO],
     top_db: int = 20
-) -> np.ndarray:
+) -> Tuple[np.ndarray, float, float]:
     """
     Load an audio source into a 1D NumPy array at 16 kHz, trim leading/trailing
     silence using Voice Activity Detection (VAD), and normalize peak amplitude.
@@ -66,8 +92,8 @@ def load_and_trim_audio(
         audio_source: File path, raw bytes, or BytesIO buffer of audio.
         top_db: Decibel threshold below reference peak to register as silence.
 
-    Returns:
-        np.ndarray: Normalized 1D float32 audio waveform.
+    Returns normalized audio, original duration in seconds, and the leading
+    silence offset removed by VAD, both in seconds.
     """
     if isinstance(audio_source, (bytes, bytearray)):
         buffer = io.BytesIO(audio_source)
@@ -81,25 +107,88 @@ def load_and_trim_audio(
     else:
         raise TypeError("Unsupported audio_source type.")
 
+    original_duration_sec = len(y) / float(sr)
+
     # Convert multi-channel audio to mono if necessary
     if y.ndim > 1:
         y = np.mean(y, axis=1)
 
     # Resample if sample rate does not match target
     if sr != TARGET_SR:
+        import librosa
         y = librosa.resample(y, orig_sr=sr, target_sr=TARGET_SR)
 
     # Voice Activity Detection: trim leading and trailing silence
-    y_trimmed, _ = librosa.effects.trim(y, top_db=top_db)
+    import librosa
+    y_trimmed, trim_indices = librosa.effects.trim(y, top_db=top_db)
 
     # Fallback to original if aggressive trimming removes all content
     if len(y_trimmed) == 0:
         y_trimmed = y
+        trim_indices = (0, len(y))
 
     # Peak amplitude normalization [-1.0, 1.0]
     y_norm = librosa.util.normalize(y_trimmed)
 
-    return y_norm.astype(np.float32)
+    return y_norm.astype(np.float32), float(original_duration_sec), float(trim_indices[0] / TARGET_SR)
+
+
+def load_and_trim_audio(
+    audio_source: Union[str, bytes, BinaryIO],
+    top_db: int = 20
+) -> np.ndarray:
+    """Compatibility wrapper returning only the normalized VAD-trimmed signal."""
+    return load_and_trim_audio_with_metadata(audio_source, top_db=top_db)[0]
+
+
+def iter_audio_windows(y: np.ndarray) -> Iterator[Tuple[int, float, float, np.ndarray]]:
+    """Yield one fixed-length waveform window at a time with trimmed-timeline bounds."""
+    trimmed_duration_sec = len(y) / TARGET_SR
+    if trimmed_duration_sec <= 20.0:
+        if len(y) <= TARGET_SAMPLES:
+            total_pad = TARGET_SAMPLES - len(y)
+            pad_left = total_pad // 2
+            window = np.pad(y, (pad_left, total_pad - pad_left), mode="constant", constant_values=0.0)
+        else:
+            start_sample = (len(y) - TARGET_SAMPLES) // 2
+            window = y[start_sample : start_sample + TARGET_SAMPLES]
+        # Keep the legacy centered pad/crop for inference, but report only the
+        # available recording interval rather than padded samples.
+        yield 0, 0.0, float(min(TARGET_DURATION, trimmed_duration_sec)), window.astype(np.float32, copy=False)
+        return
+
+    max_start_samples = len(y) - TARGET_SAMPLES
+    for index, anchor in enumerate(MULTI_WINDOW_ANCHORS):
+        # Matches the Colab pipeline exactly: truncate max_start * anchor to samples.
+        start_sample = int(max_start_samples * anchor)
+        end_sample = start_sample + TARGET_SAMPLES
+        yield index, float(start_sample / TARGET_SR), float(end_sample / TARGET_SR), y[start_sample:end_sample].astype(np.float32, copy=False)
+
+
+def extract_mel_from_waveform(y_window: np.ndarray) -> np.ndarray:
+    """Create a single (128, 1500) dB Mel-spectrogram from a waveform window."""
+    import librosa
+    y_fixed = enforce_fixed_duration(y_window, target_samples=TARGET_SAMPLES)
+    mel_spec = librosa.feature.melspectrogram(
+        y=y_fixed,
+        sr=TARGET_SR,
+        n_fft=N_FFT,
+        hop_length=HOP_LENGTH,
+        n_mels=N_MELS,
+        center=True,
+    )
+    mel_spec_db = librosa.power_to_db(mel_spec, ref=np.max)
+    current_frames = mel_spec_db.shape[1]
+    if current_frames >= TARGET_FRAMES:
+        mel_spec_db = mel_spec_db[:, :TARGET_FRAMES]
+    else:
+        mel_spec_db = np.pad(
+            mel_spec_db,
+            ((0, 0), (0, TARGET_FRAMES - current_frames)),
+            mode="constant",
+            constant_values=mel_spec_db.min(),
+        )
+    return mel_spec_db.astype(np.float32)
 
 
 def enforce_fixed_duration(
@@ -154,36 +243,8 @@ def extract_mel_spectrogram(
         standardized_audio = standardize_audio(audio_source)
         y = load_and_trim_audio(standardized_audio, top_db=top_db)
 
-    # 2. Enforce 15.0-second fixed duration
-    y_fixed = enforce_fixed_duration(y, target_samples=TARGET_SAMPLES)
-
-    # 3. Compute Mel-spectrogram
-    mel_spec = librosa.feature.melspectrogram(
-        y=y_fixed,
-        sr=TARGET_SR,
-        n_fft=N_FFT,
-        hop_length=HOP_LENGTH,
-        n_mels=N_MELS,
-        center=True
-    )
-
-    # 4. Convert to decibel scale
-    mel_spec_db = librosa.power_to_db(mel_spec, ref=np.max)
-
-    # 5. Lock temporal frames to exactly 1,500 frames
-    current_frames = mel_spec_db.shape[1]
-    if current_frames >= TARGET_FRAMES:
-        mel_spec_db = mel_spec_db[:, :TARGET_FRAMES]
-    else:
-        pad_width = TARGET_FRAMES - current_frames
-        mel_spec_db = np.pad(
-            mel_spec_db,
-            ((0, 0), (0, pad_width)),
-            mode="constant",
-            constant_values=mel_spec_db.min()
-        )
-
-    return mel_spec_db.astype(np.float32)
+    # 2-5. Preserve the same fixed-duration padding/cropping and feature path.
+    return extract_mel_from_waveform(y)
 
 
 def prepare_model_tensor(mel_spec_db: np.ndarray) -> np.ndarray:
