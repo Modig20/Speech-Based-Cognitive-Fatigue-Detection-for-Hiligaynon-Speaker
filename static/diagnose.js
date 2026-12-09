@@ -70,12 +70,31 @@
 
   async function errorMessage(response) {
     if (response.status === 413) return "This audio file is too large. Choose a shorter or smaller recording and try again.";
-    if (response.status === 503) return "The prediction model is not loaded yet. Please wait a moment and try again.";
+    let data;
     try {
-      const data = await response.json();
-      if (data.detail) return typeof data.detail === "string" ? data.detail : "The request could not be completed. Check the selected file and try again.";
+      data = await response.json();
     } catch (_) {
       return "The server returned an unexpected response. If it just woke up, wait a minute and try again.";
+    }
+    const detail = data && data.detail;
+    const detailText = value => {
+      if (typeof value === "string") return value.trim();
+      if (Array.isArray(value)) return value.map(item => {
+        if (typeof item === "string") return item.trim();
+        if (item && typeof item === "object") return String(item.msg || item.message || "").trim();
+        return "";
+      }).filter(Boolean).join("; ");
+      if (value && typeof value === "object") {
+        if (typeof value.msg === "string") return value.msg.trim();
+        if (typeof value.message === "string") return value.message.trim();
+        try { return JSON.stringify(value); } catch (_) { return ""; }
+      }
+      return "";
+    };
+    const message = detailText(detail);
+    if (message) return message;
+    if (response.status === 503 && new URL(response.url, window.location.href).pathname === "/api/predict") {
+      return "The prediction model is not loaded yet. Please wait a moment and try again.";
     }
     return `The request could not be completed (${response.status}).`;
   }

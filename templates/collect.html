@@ -6,7 +6,6 @@
   <meta name="theme-color" content="#f4f7fb">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%2316415c'/%3E%3Ctext x='32' y='41' font-size='22' font-family='Arial' font-weight='700' text-anchor='middle' fill='white'%3EFR%3C/text%3E%3C/svg%3E">
   <title>Participant Portal · Fatigue Research</title>
-  <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="/static/app.css">
 </head>
 <body>
@@ -51,13 +50,14 @@
         <section class="wizard-step portal-card" data-step="3" aria-labelledby="tasksTitle" hidden>
           <p class="step-kicker">03 · TASKS AND RATINGS</p><h2 id="tasksTitle" data-en="Cognitive Tasks" data-hil="Mga Buluhaton sa Panghunahuna">Cognitive Tasks</h2>
           <p class="body-copy" data-en="Read each question and answer every question aloud while recording. Upload one audio file containing all responses for this part." data-hil="Basaha ang kada pamangkot kag sabta ini sing matunog samtang nagarekord. I-upload ang isa ka audio file nga may tanan mo nga sabat sa sini nga bahin.">Read each question and answer every question aloud while recording. Upload one audio file containing all responses for this part.</p>
-          <div id="tasks" class="task-list"></div>
+          <div id="tasks" class="task-list" data-max-upload-mb="{{ max_upload_mb }}"></div>
           <p id="taskError" class="field-error" role="alert"></p>
         </section>
 
         <section class="wizard-step portal-card" data-step="4" aria-labelledby="debriefTitle" hidden>
           <p class="step-kicker">04 · DEBRIEFING</p><h2 id="debriefTitle" data-en="Debriefing" data-hil="Pagpaathag pagkatapos sang buluhaton">Debriefing</h2>
           <p class="body-copy" data-en="Choose whether your submitted recordings and responses may be retained for this research." data-hil="Pilia kon mahimo tipigan para sa sini nga pagtuon ang imo mga rekording kag sabat.">Choose whether your submitted recordings and responses may be retained for this research.</p>
+          <p class="body-copy" data-en="The true target of this study is cognitive fatigue as reflected in speech. The task prompts were used to elicit speech while varying cognitive effort; this specific focus was not fully explained before the task to reduce response bias." data-hil="Ang matuod nga ginatuon sang sini nga pagtuon amo ang kakapoy sang panghunahuna nga makita sa paghambal. Gin-gamit ang mga buluhaton agod makakuha sang mga halimbawa sang paghambal samtang nagabag-o ang panikasog sang panghunahuna; wala ginpaathag sing bug-os ang sini nga tuyo antes sang buluhaton agod malikawan ang pagbag-o sang sabat.">The true target of this study is cognitive fatigue as reflected in speech. The task prompts were used to elicit speech while varying cognitive effort; this specific focus was not fully explained before the task to reduce response bias.</p>
           <fieldset class="choice-list"><legend class="field-legend" data-en="After this disclosure, do you agree to the use of these data for the study?" data-hil="Pagkatapos sini nga pagpaathag, nagauyon ka bala nga gamiton ang datos para sa pagtuon?">After this disclosure, do you agree to the use of these data for the study?</legend>
             <label class="choice-card"><input type="radio" name="debrief" value="agree" checked><span><strong data-en="I agree" data-hil="Nagauyon ako">I agree</strong><span data-en="Your agreement is recorded with your study data in the research database and audio storage, in accordance with the approved study protocol." data-hil="Irekord ang imo pag-uyon upod sa datos sa database kag audio storage sang pagtuon suno sa gin-aprubahan nga study protocol.">Your agreement is recorded with your study data in the research database and audio storage, in accordance with the approved study protocol.</span></span></label>
             <label class="choice-card withdrawal-choice"><input type="radio" name="debrief" value="withdraw"><span><strong data-en="I do not agree; clear my session data" data-hil="Indi ako nagauyon; kuhaa ang akon datos sa sesyon">I do not agree; clear my session data</strong><span data-en="Choosing this option requests deletion of your submitted study records and stored recordings, and clears your active app session." data-hil="Kon pilion ini, magapangayo ang app sang pagtangtang sang imo mga rekord kag recording sa pagtuon, kag kuhaon man ang datos sa aktibo nga sesyon sang app.">Choosing this option requests deletion of your submitted study records and stored recordings, and clears your active app session.</span></span></label>

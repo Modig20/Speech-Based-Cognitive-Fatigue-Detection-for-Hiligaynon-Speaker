@@ -130,7 +130,7 @@ async def index(request: Request):
 
 @app.get("/collect", response_class=HTMLResponse)
 async def collect(request: Request):
-    return templates.TemplateResponse(request, "collect.html")
+    return templates.TemplateResponse(request, "collect.html", {"max_upload_mb": MAX_UPLOAD_MB})
 
 
 @app.get("/diagnose", response_class=HTMLResponse)
