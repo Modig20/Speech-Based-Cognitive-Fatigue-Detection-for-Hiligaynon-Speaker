@@ -5,24 +5,25 @@ Supabase client initialization, storage ingestion, and session logging
 for the Hiligaynon speech-based cognitive fatigue detection study.
 """
 
+import os
 import uuid
+from functools import lru_cache
 from urllib.parse import unquote, urlparse
 from typing import Optional
 
 import pandas as pd
-import streamlit as st
 from supabase import Client, create_client
 
 
-@st.cache_resource
+@lru_cache(maxsize=1)
 def get_supabase_client() -> Client:
-    """Connects securely to Supabase using Streamlit secrets."""
-    if "SUPABASE_URL" not in st.secrets or "SUPABASE_KEY" not in st.secrets:
-        raise KeyError(
-            "Missing Supabase credentials. Define SUPABASE_URL and SUPABASE_KEY in .streamlit/secrets.toml"
+    """Connect securely to Supabase using environment variables."""
+    url = os.getenv("SUPABASE_URL")
+    key = os.getenv("SUPABASE_KEY")
+    if not url or not key:
+        raise RuntimeError(
+            "Missing Supabase credentials. Set SUPABASE_URL and SUPABASE_KEY."
         )
-    url = st.secrets["SUPABASE_URL"]
-    key = st.secrets["SUPABASE_KEY"]
     return create_client(url, key)
 
 
@@ -46,10 +47,17 @@ def upload_audio_blob(file_bytes: bytes, filename: str) -> str:
     bucket_name = "audio-recordings"
 
     # Upload audio file bytes
+    suffix = filename.lower().rsplit(".", 1)[-1]
+    content_type = {
+        "wav": "audio/wav",
+        "mp3": "audio/mpeg",
+        "m4a": "audio/mp4",
+        "ogg": "audio/ogg",
+    }.get(suffix, "application/octet-stream")
     supabase.storage.from_(bucket_name).upload(
         path=filename,
         file=file_bytes,
-        file_options={"content-type": "audio/wav", "upsert": "true"},
+        file_options={"content-type": content_type, "upsert": "true"},
     )
 
     # Retrieve public URL

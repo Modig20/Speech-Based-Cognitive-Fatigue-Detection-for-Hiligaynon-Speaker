@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Participant Portal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900">
+  <main class="mx-auto max-w-4xl px-4 py-8">
+    <div class="mb-6 flex items-center justify-between">
+      <div><a href="/" class="text-sm text-blue-700">← Home</a><h1 class="mt-2 text-3xl font-bold text-blue-700">Participant Portal</h1></div>
+      <button id="langToggle" type="button" class="rounded-lg border border-blue-200 bg-white px-3 py-2 text-sm font-semibold text-blue-700">Hiligaynon / English</button>
+    </div>
+
+    <form id="participantForm" class="space-y-6">
+      <section class="portal-card">
+        <h2 class="portal-heading" data-en="Bilingual Consent" data-hil="Permiso sa Paghapak">Bilingual Consent</h2>
+        <p class="mt-2 text-sm text-slate-600" data-en="This study collects your audio and demographic responses to research cognitive fatigue." data-hil="Ginakolekta sang ini nga pagtuon ang imo audio kag impormasyon para sa pang-usisa sang kakapoy.">This study collects your audio and demographic responses to research cognitive fatigue.</p>
+        <label class="mt-4 flex items-start gap-3"><input id="consent" type="checkbox" class="mt-1"><span data-en="I have read and agree to participate." data-hil="Nabasa ko kag nagakasugot ako magpartisipar.">I have read and agree to participate.</span></label>
+      </section>
+
+      <section class="portal-card">
+        <h2 class="portal-heading" data-en="Demographic Screening" data-hil="Impormasyon kag Screening">Demographic Screening</h2>
+        <div class="mt-4 grid gap-4 md:grid-cols-2">
+          <label class="field"><span data-en="Birthplace" data-hil="Lugar nga natawhan">Birthplace</span><input id="birthplace" required></label>
+          <label class="field"><span data-en="Native language" data-hil="Sinultian nga tag-iya">Native language</span><select id="nativeLanguage" required><option value="">Select / Pilia</option><option>Hiligaynon</option><option>Other Philippine language</option></select></label>
+          <label class="field md:col-span-2"><span data-en="How often do you speak Hiligaynon? (1–7)" data-hil="Pila ka permi ikaw mag Hiligaynon? (1–7)">How often do you speak Hiligaynon? (1–7)</span><input id="frequency" type="range" min="1" max="7" value="4"><output id="frequencyOut">4</output></label>
+        </div>
+      </section>
+
+      <section class="portal-card">
+        <h2 class="portal-heading" data-en="Three Task Tiers" data-hil="Tatlo ka Lakat nga Buluhaton">Three Task Tiers</h2>
+        <div class="mt-4 space-y-4">
+          <div id="tasks"></div>
+        </div>
+      </section>
+
+      <section class="portal-card">
+        <h2 class="portal-heading" data-en="Samn-Perelli Fatigue Scale" data-hil="Samn-Perelli nga Sukdanan sang Kapoy">Samn-Perelli Fatigue Scale</h2>
+        <label class="field mt-4"><span data-en="Your fatigue rating (1–7)" data-hil="Imo marka sang kapoy (1–7)">Your fatigue rating (1–7)</span><input id="rating" type="range" min="1" max="7" value="1"><div class="mt-1 text-sm text-slate-600">1 Fully alert — 7 Exhausted</div></label>
+      </section>
+
+      <section class="portal-card">
+        <h2 class="portal-heading" data-en="Debriefing" data-hil="Pagpaathag pagkatapos sang Buluhaton">Debriefing</h2>
+        <p class="mt-2 text-sm text-slate-600" data-en="You may keep or withdraw all submitted data." data-hil="Pwede nimong padayonon ukon kuhaon ang tanan nga data nga ginsumite.">You may keep or withdraw all submitted data.</p>
+        <label class="mt-4 flex items-center gap-3"><input type="radio" name="debrief" value="agree" checked><span data-en="I agree to data use" data-hil="Nagakasugot ako sa paggamit sang data">I agree to data use</span></label>
+        <label class="mt-2 flex items-center gap-3"><input type="radio" name="debrief" value="withdraw"><span data-en="Withdraw and delete my data" data-hil="Kuhaon kag panason ang akon data">Withdraw and delete my data</span></label>
+      </section>
+
+      <button id="submitBtn" type="submit" class="w-full rounded-xl bg-blue-700 px-5 py-3 font-semibold text-white hover:bg-blue-800">Submit Participant Data</button>
+      <p id="collectStatus" class="text-center text-sm"></p>
+    </form>
+  </main>
+  <script src="/static/collect.js"></script>
+</body>
+</html>
