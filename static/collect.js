@@ -4,7 +4,7 @@ const tasksDiv = document.getElementById("tasks");
 const tiers = [
   ["Easy", "Read a short Hiligaynon passage aloud."],
   ["Moderate", "Describe a familiar place in Hiligaynon."],
-  ["Hard", "Complete a short cognitive task, then explain it in Hiligaynon."]
+  ["Intensive", "Complete a short cognitive task, then explain it in Hiligaynon."]
 ];
 
 tasksDiv.innerHTML = tiers.map(([level, prompt], index) => `
@@ -12,11 +12,15 @@ tasksDiv.innerHTML = tiers.map(([level, prompt], index) => `
     <h3 class="font-semibold text-blue-700">${level} Task</h3>
     <p class="mt-1 text-sm text-slate-600">${prompt}</p>
     <label class="field mt-3"><span>Audio upload</span><input type="file" accept=".wav,.mp3,.m4a,.ogg,audio/*" data-task="${level}" required></label>
+    <label class="field mt-3"><span>Samn-Perelli fatigue (1 alert – 7 exhausted)</span><input type="range" min="1" max="7" value="1" data-rating="${level}"><output data-rating-output="${level}">1</output></label>
   </div>`).join("");
 
 document.getElementById("frequency").addEventListener("input", event => {
   document.getElementById("frequencyOut").value = event.target.value;
 });
+document.querySelectorAll("input[data-rating]").forEach(input => input.addEventListener("input", () => {
+  document.querySelector(`[data-rating-output="${input.dataset.rating}"]`).value = input.value;
+}));
 
 let hiligaynonMode = false;
 document.getElementById("langToggle").addEventListener("click", () => {
@@ -63,7 +67,7 @@ document.getElementById("participantForm").addEventListener("submit", async even
       const form = new FormData();
       form.append("respondent_id", respondentId);
       form.append("task_level", input.dataset.task);
-      form.append("ground_truth_score", document.getElementById("rating").value);
+      form.append("ground_truth_score", document.querySelector(`input[data-rating="${input.dataset.task}"]`).value);
       form.append("session_id", sessionId);
       form.append("audio", input.files[0]);
       const response = await fetch("/api/session", {method: "POST", body: form});

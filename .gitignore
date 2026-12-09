@@ -9,6 +9,8 @@ venv/
 env/
 ENV/
 .env
+.env.*
+!.env.example
 
 # Local project artifacts
 Thesis Tasks.docx
@@ -30,6 +32,7 @@ secrets.toml
 # Removed keras
 *.h5
 *.tflite
+!fatigue_cnn_attention.tflite
 *.ckpt
 
 # IDE and OS metadata

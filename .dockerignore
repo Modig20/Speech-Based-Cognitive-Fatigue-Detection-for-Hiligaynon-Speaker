@@ -8,3 +8,8 @@ __pycache__
 streamlit.*.log
 notebooks
 tests
+*.keras
+*.h5
+src/model_architecture.py
+streamlit.*.log
+*.docx
