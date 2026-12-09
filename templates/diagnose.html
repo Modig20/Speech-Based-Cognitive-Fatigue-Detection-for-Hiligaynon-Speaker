@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f7fb">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%2316415c'/%3E%3Ctext x='32' y='41' font-size='22' font-family='Arial' font-weight='700' text-anchor='middle' fill='white'%3EFR%3C/text%3E%3C/svg%3E">
+  <title>Diagnostic Studio · Fatigue Research</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <link rel="stylesheet" href="/static/app.css">
+  <style>
+    .diagnostic-copy { margin: 12px 0 0; color: #405a69; line-height: 1.6; }
+    .verdict-text { margin: 16px 0 0; color: #263f50; font-size: 17px; line-height: 1.6; }
+    .coverage-line { margin: 14px 0 0; color: #405a69; font-weight: 650; }
+    .timeline-note { margin: 10px 0 0; padding: 12px 14px; border-radius: 10px; background: #f3f7f9; color: #405a69; }
+    .chart-callout { margin-top: 12px; padding: 15px 16px; border-left: 4px solid #4f8798; border-radius: 8px; background: #f1f7f8; color: #304d5e; line-height: 1.6; }
+    .chart-callout h3 { margin: 0 0 5px; color: #18394d; font-size: 16px; }
+    .chart-callout p { margin: 0; }
+    .attention-explanation { margin-top: 12px !important; }
+    .prediction-empty { border: 1px solid #c9dce4; background: #f6fafb; color: #284c60; }
+    .disclaimer { margin: 16px 0 0; padding: 13px; border: 1px solid #d8c98d; border-radius: 10px; background: #fff9e7; color: #51451f; font-weight: 650; line-height: 1.5; }
+    .chart-frame { min-width: 0; }
+    @media (max-width: 480px) {
+      .confidence-row { grid-template-columns: minmax(76px, 88px) minmax(0, 1fr) 45px; }
+      .prediction-badge h2 { font-size: 20px; }
+      .chart-frame { min-height: 265px; }
+      .section-heading { gap: 8px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="site-header-inner">
+      <a class="brand" href="/" aria-label="Fatigue Research Portal home"><span class="brand-mark" aria-hidden="true">FR</span><span><strong>Fatigue Research</strong><small>Hiligaynon Speakers</small></span></a>
+      <nav class="main-nav" aria-label="Main navigation"><a href="/">Home</a><a href="/collect">Participant Portal</a><a href="/diagnose" aria-current="page">Researcher Studio</a></nav>
+    </div>
+  </header>
+  <main class="page-shell studio-shell">
+    <div class="page-heading-row studio-heading">
+      <div><p class="eyebrow">RESEARCHER &amp; PANELIST PORTAL</p><h1>Diagnostic Studio</h1><p class="lead">Review a recording’s fatigue estimate and the acoustic patterns used by the model.</p></div>
+    </div>
+    {% if not model_available %}<div class="notice notice-warning" id="modelNotice" role="status"><span class="notice-icon" aria-hidden="true">!</span><div><strong>Prediction model not installed</strong><p>{{ model_missing_message }}. Predictions will be available after the model is added.</p></div></div>{% endif %}
+
+    <section class="portal-card upload-panel" aria-labelledby="uploadTitle">
+      <div class="section-heading"><div><p class="step-kicker">AUDIO INPUT</p><h2 id="uploadTitle">Analyze a recording</h2></div><span class="duration-chip">15-second analysis segments</span></div>
+      <label id="dropZone" class="drop-zone" for="audioFile"><span class="upload-icon" aria-hidden="true">↑</span><span class="drop-title">Choose or drop an audio file</span><span class="drop-subtitle">WAV, MP3, M4A, or OGG · long recordings can take a while to analyze</span><input id="audioFile" type="file" accept=".wav,.mp3,.m4a,.ogg,audio/wav,audio/mpeg,audio/mp4,audio/ogg" aria-describedby="fileInfo analysisStatus"></label>
+      <div id="fileInfo" class="file-info" aria-live="polite"></div>
+      <div id="analysisStatus" class="status-box" role="status" aria-live="polite" hidden></div>
+    </section>
+
+    <section id="results" class="results-stack" hidden>
+      <div id="predictionEmpty" class="portal-card prediction-empty" role="status" aria-live="polite" hidden></div>
+
+      <section id="predictionCard" class="result-section portal-card" aria-labelledby="verdictHeading" hidden>
+        <p class="step-kicker">OVERALL FATIGUE VERDICT</p>
+        <div id="verdictBadge" class="prediction-badge">
+          <span id="verdictIcon" class="prediction-symbol" aria-hidden="true"></span>
+          <div><h2 id="verdictHeading"></h2><p id="verdictConfidence"></p></div>
+        </div>
+        <p id="verdictInterpretation" class="verdict-text"></p>
+        <div id="borderlineWarning" class="notice notice-warning" role="status" hidden><span class="notice-icon" aria-hidden="true">!</span><div><strong>Borderline result</strong><p>The two most likely fatigue levels are within 15 percentage points. Interpret the result with care.</p></div></div>
+        <div class="confidence-panel"><h3>Fatigue level probabilities</h3><p class="diagnostic-copy">How confident the AI is in each fatigue level; all three sum to 100%.</p><div id="confidenceBars" class="confidence-bars"></div></div>
+        <p id="coverageLine" class="coverage-line"></p>
+        <p id="timestampNote" class="timeline-note" hidden></p>
+      </section>
+
+      <section class="result-section portal-card" aria-labelledby="progressionHeading">
+        <p class="step-kicker">RECORDING OVERVIEW</p><h2 id="progressionHeading">Full-Recording Fatigue Progression</h2>
+        <div id="progressionPlot" class="chart-frame" role="img" aria-label="High-fatigue probability across recording segments"></div>
+        <p id="progressionSingleNote" class="timeline-note" hidden></p>
+        <div class="chart-callout"><h3>How to Read This Chart</h3><p>Tracks how fatigue cues changed from the start to the end of your full recording. Upward trends toward the end indicate cumulative mental strain.</p></div>
+      </section>
+
+      <section class="result-section portal-card" aria-labelledby="melHeading">
+        <div class="section-heading"><div><p class="step-kicker">PEAK-FATIGUE SEGMENT</p><h2 id="melHeading">Peak-Fatigue Mel-Spectrogram</h2></div><span id="peakSegmentLabel" class="chart-note"></span></div>
+        <div id="melPlot" class="chart-frame" role="img" aria-label="Mel-spectrogram for the peak-fatigue segment"></div>
+        <div class="chart-callout"><h3>What This Chart Shows</h3><p>Bright yellow/green bands show strong, clear speech energy; dark purple gaps show pauses, breaths, or quiet vocal fading. Noticeable dark stretches or lower upper-band brightness often accompany cognitive fatigue.</p></div>
+        <div id="melStats" class="stats-grid"></div>
+      </section>
+
+      <section class="result-section portal-card" aria-labelledby="attentionHeading">
+        <div class="section-heading"><div><p class="step-kicker">TEMPORAL MODEL FOCUS</p><h2 id="attentionHeading">Temporal Attention Curve</h2></div></div>
+        <div id="attentionPlot" class="chart-frame chart-frame-short" role="img" aria-label="AI focus weight across the peak segment"></div>
+        <div class="chart-callout"><h3>Why the AI Made This Decision</h3><p id="attentionExplanation" class="attention-explanation"></p></div>
+      </section>
+
+      <section class="result-section portal-card recovery-panel" aria-labelledby="tipsHeading"><p class="step-kicker">GENERAL WELL-BEING</p><h2 id="tipsHeading">Recovery suggestions</h2><div id="tipsCard"></div><p id="disclaimer" class="disclaimer">This is a non-clinical academic screening prototype, not a medical diagnosis.</p></section>
+    </section>
+
+    <section class="portal-card sessions-panel" aria-labelledby="sessionsTitle">
+      <div class="section-heading session-heading"><div><p class="step-kicker">SUPABASE RECORDS</p><h2 id="sessionsTitle">Research sessions</h2></div><div class="session-actions"><button id="refreshSessions" class="button button-secondary" type="button">Refresh</button><a id="exportCsv" class="button button-primary" href="/api/export-csv">Export CSV</a></div></div>
+      <p id="sessionsStatus" class="field-help" role="status" aria-live="polite">Loading saved sessions…</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Saved sessions table; scroll horizontally to view all columns"><table class="session-table"><thead id="sessionsHead"></thead><tbody id="sessionsBody"></tbody></table></div>
+    </section>
+    <p class="home-note">Research use only. Results do not replace professional assessment or clinical diagnosis.</p>
+  </main>
+  <script src="/static/diagnose.js" defer></script>
+</body>
+</html>

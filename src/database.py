@@ -5,24 +5,23 @@ Supabase client initialization, storage ingestion, and session logging
 for the Hiligaynon speech-based cognitive fatigue detection study.
 """
 
-import uuid
+import os
+from functools import lru_cache
 from urllib.parse import unquote, urlparse
 from typing import Optional
 
-import pandas as pd
-import streamlit as st
 from supabase import Client, create_client
 
 
-@st.cache_resource
+@lru_cache(maxsize=1)
 def get_supabase_client() -> Client:
-    """Connects securely to Supabase using Streamlit secrets."""
-    if "SUPABASE_URL" not in st.secrets or "SUPABASE_KEY" not in st.secrets:
-        raise KeyError(
-            "Missing Supabase credentials. Define SUPABASE_URL and SUPABASE_KEY in .streamlit/secrets.toml"
+    """Connect securely to Supabase using environment variables."""
+    url = os.getenv("SUPABASE_URL")
+    key = os.getenv("SUPABASE_KEY")
+    if not url or not key:
+        raise RuntimeError(
+            "Missing Supabase credentials. Set SUPABASE_URL and SUPABASE_KEY."
         )
-    url = st.secrets["SUPABASE_URL"]
-    key = st.secrets["SUPABASE_KEY"]
     return create_client(url, key)
 
 
@@ -46,10 +45,17 @@ def upload_audio_blob(file_bytes: bytes, filename: str) -> str:
     bucket_name = "audio-recordings"
 
     # Upload audio file bytes
+    suffix = filename.lower().rsplit(".", 1)[-1]
+    content_type = {
+        "wav": "audio/wav",
+        "mp3": "audio/mpeg",
+        "m4a": "audio/mp4",
+        "ogg": "audio/ogg",
+    }.get(suffix, "application/octet-stream")
     supabase.storage.from_(bucket_name).upload(
         path=filename,
         file=file_bytes,
-        file_options={"content-type": "audio/wav", "upsert": "true"},
+        file_options={"content-type": content_type, "upsert": "true"},
     )
 
     # Retrieve public URL
@@ -97,8 +103,9 @@ def log_session(
     return table.insert(data).execute()
 
 
-def fetch_all_sessions() -> pd.DataFrame:
+def fetch_all_sessions() -> "pd.DataFrame":
     """Returns logged records as a Pandas DataFrame for analysis."""
+    import pandas as pd
     supabase = get_supabase_client()
     response = supabase.table("fatigue_session").select("*").execute()
     return pd.DataFrame(response.data)
@@ -139,52 +146,3 @@ def delete_participant_data(respondent_id: str) -> None:
         .eq("respondent_id", respondent_id)
         .execute()
     )
-
-
-def purge_session_state(session_state, destination_step: int = 0):
-    """Clear staged participant data and reset session-scoped state for a fresh run."""
-    session_id = session_state.get("session_id")
-    session_key_prefixes = (
-        "participant_audio_",
-        "fatigue_rating_",
-        "post_debrief_choice_",
-        "language_selector_",
-        "consent_check_",
-        "birthplace_scope_",
-        "birthplace_province_",
-        "birthplace_locality_",
-        "birthplace_manual_",
-        "native_language_",
-        "frequency_score_",
-    )
-
-    for key in list(session_state):
-        if isinstance(key, str) and session_id and session_id in key and key.startswith(session_key_prefixes):
-            del session_state[key]
-
-    session_state["task_recordings"] = {}
-    session_state["task_ratings"] = {}
-    session_state["ingested_tasks"] = {}
-    session_state["recorded_audio_bytes"] = None
-    session_state["inference_results"] = {}
-    session_state["persistence_error"] = None
-    session_state["respondent_id"] = f"WVSU-{uuid.uuid4().hex}"
-    session_state["birthplace"] = ""
-    session_state["birthplace_manual_text"] = ""
-    session_state["birthplace_scope"] = "western_visayas"
-    session_state["birthplace_province_code"] = "063000000"
-    session_state["birthplace_needs_review"] = False
-    session_state["native_language"] = None
-    session_state["hiligaynon_frequency_score"] = 3
-    session_state["samn_perelli_rating"] = None
-    session_state["current_task_level"] = "Easy"
-    session_state["task_index"] = 0
-    session_state["screening_errors"] = []
-    session_state["consent_accepted"] = False
-    session_state["post_debrief_choice"] = None
-    session_state["post_debrief_consent"] = False
-    session_state["pending_cloud_purge"] = None
-    session_state["cloud_purge_error"] = None
-    session_state["session_id"] = str(uuid.uuid4())
-    session_state["current_step"] = destination_step
-    return session_state

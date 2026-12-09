@@ -1,27 +1,49 @@
-﻿@"
-# Python & virtualenvs
+# Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[cod]
-.venv/
-venv/
-.env
+*$py.class
 
-# Raw audio caches & local temp files
+# Virtual environments
+venv/
+.venv/
+env/
+ENV/
+.env
+.env.*
+!.env.example
+
+# Local project artifacts
+Thesis Tasks.docx
+*.docx
+
+# Streamlit secrets (NEVER commit credentials)
+.streamlit/secrets.toml
+secrets.toml
+*.env
+
+# Audio files (prevent repo bloat; stored in Supabase)
 supabase_audio/
 *.wav
 *.mp3
 *.m4a
 *.ogg
+*.flac
 
-# Large model artifacts (whitelist only lightweight LiteRT model for Render deploy)
-*.h5
+# Deep learning models & checkpoints
 *.keras
+*.h5
 *.tflite
-!models/fatigue_cnn_attention.tflite
 !fatigue_cnn_attention.tflite
+!models/*.tflite
+!models/fatigue_cnn_attention.tflite
+*.ckpt
 
-# OS & IDE
+# Local logs
+*.log
+
+# IDE and OS metadata
+.vscode/
+.idea/
 .DS_Store
 Thumbs.db
-.vscode/
-"@ | Set-Content -Encoding UTF8 .gitignore
+test_audio/
