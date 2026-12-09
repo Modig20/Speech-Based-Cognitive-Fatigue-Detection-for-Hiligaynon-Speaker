@@ -27,6 +27,8 @@
   ];
   const form = document.getElementById("participantForm");
   const taskRoot = document.getElementById("tasks");
+  const maxUploadMb = Number(taskRoot.dataset.maxUploadMb) || 50;
+  const maxUploadBytes = maxUploadMb * 1024 * 1024;
   const next = document.getElementById("nextBtn");
   const back = document.getElementById("backBtn");
   const submit = document.getElementById("submitBtn");
@@ -270,7 +272,7 @@
   }
 
   function validFile(file) {
-    if (!file || file.size <= 0 || file.size > 25 * 1024 * 1024) return false;
+    if (!file || file.size <= 0 || file.size > maxUploadBytes) return false;
     const extension = file.name.split(".").pop().toLowerCase();
     return accepted.has(extension);
   }
@@ -281,8 +283,8 @@
     const error = document.getElementById(`error-${task}`);
     if (!file || !validFile(file)) {
       if (file) input.value = "";
-      feedback.textContent = file && file.size > 25 * 1024 * 1024
-        ? "File exceeds the 25 MB upload limit."
+      feedback.textContent = file && file.size > maxUploadBytes
+        ? `File exceeds the ${maxUploadMb} MB upload limit.`
         : "Unsupported or empty file. Choose a non-empty .wav, .mp3, .m4a, or .ogg recording.";
       feedback.className = "task-feedback field-error";
       error.textContent = "Choose a supported audio file.";

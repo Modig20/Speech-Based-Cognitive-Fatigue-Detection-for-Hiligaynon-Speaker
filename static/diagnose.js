@@ -4,6 +4,8 @@
   const accepted = new Set(["wav", "mp3", "m4a", "ogg"]);
   const input = document.getElementById("audioFile");
   const dropZone = document.getElementById("dropZone");
+  const maxUploadMb = Number(input.dataset.maxUploadMb) || 50;
+  const maxUploadBytes = maxUploadMb * 1024 * 1024;
   const fileInfo = document.getElementById("fileInfo");
   const analysisStatus = document.getElementById("analysisStatus");
   const results = document.getElementById("results");
@@ -129,6 +131,13 @@
       selectedFile = null;
       input.value = "";
       fileInfo.textContent = "Unsupported file type. Choose a WAV, MP3, M4A, or OGG audio file.";
+      fileInfo.className = "file-info field-error";
+      return;
+    }
+    if (file.size > maxUploadBytes) {
+      selectedFile = null;
+      input.value = "";
+      fileInfo.textContent = `File exceeds the ${maxUploadMb} MB upload limit.`;
       fileInfo.className = "file-info field-error";
       return;
     }
