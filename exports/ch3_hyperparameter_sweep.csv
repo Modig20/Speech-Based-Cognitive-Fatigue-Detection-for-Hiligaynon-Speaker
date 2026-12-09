@@ -1,0 +1,4 @@
+Trial,Optimizer / LR,Dropout (Conv/Dense),L2 Reg,Target Encoding,Augmentation,Mean Val Loss,Mean Acc (%),OOF Precision (%),OOF Recall (%),OOF Macro F1 (%)
+Trial 1 (AdamW + SpecMixup Baseline),"AdamW (3e-04, Cosine)",0.2/0.3,1e-04,LabelSmooth(0.05),Wave+Spec+Mixup,1.0705,44.33 ± 9.17,45.4,43.84,43.49
+Trial 2 (Ordinal + Mixup Higher-LR),"AdamW (5e-04, Cosine)",0.15/0.25,5e-05,OrdinalSoft,Wave+Spec+Mixup,1.0817,36.67 ± 4.57,35.93,35.72,34.19
+Trial 3 (Ordinal + Mixup Mid-LR),"AdamW (4e-04, Cosine)",0.15/0.3,5e-05,OrdinalSoft,Wave+Spec+Mixup,1.0638,42.00 ± 10.89,44.62,41.52,39.96
