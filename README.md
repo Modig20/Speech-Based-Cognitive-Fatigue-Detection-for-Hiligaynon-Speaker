@@ -1,12 +1,3 @@
----
-title: Hiligaynon Cognitive Fatigue Detection
-emoji: 🧠
-colorFrom: blue
-colorTo: indigo
-sdk: docker
-app_port: 7860
----
-
 # Speech-Based Cognitive Fatigue Detection for Hiligaynon Speakers
 
 An undergraduate thesis project presented to the Faculty of the College of Information and Communications Technology, West Visayas State University (WVSU), Iloilo City.
@@ -20,7 +11,7 @@ This repository implements an automated, non-invasive system to detect cognitive
 * Zen Anthony P. Pastolero
 
 ## 🛠️ Tech Stack
-* **Frontend & Dashboard:** Streamlit (Multi-page app with `st.navigation`)
+* **Frontend & Dashboard:** FastAPI, HTML, Tailwind CSS, and vanilla JavaScript
 * **Acoustic Signal Processing:** Librosa, Pydub, SoundFile, FFmpeg
 * **Deep Learning Engine:** TensorFlow / Keras (Conv2D + Temporal Attention)
 * **Backend & Cloud Database:** Supabase (PostgreSQL & `audio-recordings` bucket)
@@ -50,9 +41,16 @@ uvicorn main:app --host 0.0.0.0 --port 7860
 
 Open `http://localhost:7860`, `/collect`, or `/diagnose`.
 
-For Hugging Face Spaces Docker deployment, set these Space Secrets:
+## Deploy to Render
 
-* `SUPABASE_URL`
-* `SUPABASE_KEY`
+The repository includes a Render Blueprint in `render.yaml`. To deploy:
 
-Optional: set `FATIGUE_MODEL_PATH` if the model is stored outside the project root.
+1. Sign in to Render and choose **New → Blueprint**.
+2. Connect `Modig20/Speech-Based-Cognitive-Fatigue-Detection-for-Hiligaynon-Speaker`.
+3. Review the `standard` instance plan and its current price before applying the Blueprint. It is a paid plan chosen to provide more memory for TensorFlow than a free instance.
+4. When prompted, provide `SUPABASE_URL` and `SUPABASE_KEY` as secret environment values in Render. Do not commit credentials.
+5. Apply the Blueprint and wait for the Docker build and health check to finish.
+
+Render supplies `PORT` at runtime; the Dockerfile uses it automatically and falls back to port `7860` for local runs.
+
+Optional: set `FATIGUE_MODEL_PATH` in the Render service environment if the model is stored outside the project root.
