@@ -136,7 +136,7 @@ async def collect(request: Request):
 @app.get("/diagnose", response_class=HTMLResponse)
 async def diagnose(request: Request):
     model_error = request.app.state.model_error
-    return templates.TemplateResponse(request, "diagnose.html", {"model_available": MODEL_PATH.is_file() and not model_error, "model_missing_message": model_error or MODEL_MISSING})
+    return templates.TemplateResponse(request, "diagnose.html", {"model_available": MODEL_PATH.is_file() and not model_error, "model_missing_message": model_error or MODEL_MISSING, "max_upload_mb": MAX_UPLOAD_MB})
 
 
 @app.post("/api/respondent")
