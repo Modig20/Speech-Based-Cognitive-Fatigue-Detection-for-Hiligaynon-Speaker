@@ -18,11 +18,11 @@
     }},
     {name: "Moderate", hil: "Katamtaman", prompts: {
       en: ["What is 12 + 15? Explain how you worked it out.", "What is 45 - 19? Explain how you solved it.", "What is 8 x 7? Explain how you solved it.", "What is 64 / 8? Explain how you solved it.", "Why is education important to you?", "Explain how you prepare for an exam.", "What do you do when you have difficulty studying?", "What would you do if you had two assignments and only one hour?", "Explain how you make a decision when you face a problem."],
-      hil: ["Ano ang sabat sang 12 + 15? Ipaathag kon paano mo ini ginkwenta.", "Ano ang sabat sang 45 - 19? Ipaathag ang imo pagsolbar.", "Ano ang sabat sang 8 x 7? Ipaathag ang imo pagsolbar.", "Ano ang sabat sang 64 / 8? Ipaathag ang imo pagsolbar.", "Ngaa importante ang edukasyon para sa imo?", "Ipaathag kon paano ka nagahanda para sa exam.", "Ano ang imo ginahimo kon may problema ka sa pagtuon?", "Ano ang imo himuon kon may duha ka assignment kag isa lang ka oras?", "Ipaathag kon paano ka magdesisyon kon may problema."],
+      hil: ["Ano ang sabat sang 12 + 15? I-explain paano mo gincompute.", "Ano ang sabat sang 45 - 19? I-explain.", "Ano ang sabat sang 8 x 7? I-explain.", "Ano ang sabat sang 64 / 8? I-explain.", "Ngaa importante ang edukasyon para sa imo?", "I-explain kon paano ka nagahanda para sa exam.", "Ano ang imo ginahimo kon may problema ka sa pagtuon?", "Ano ang imo buhaton kon may duha ka assignment kag isa lang ka oras?", "I-explain kon paano ka magdesisyon kon may problema."],
     }},
     {name: "Intensive", hil: "Mabudlay", prompts: {
       en: ["How would you solve 25 x 18? Explain each step.", "If you had PhP 500, how would you budget it for one week?", "If you had three deadlines on the same day, how would you manage them?", "Explain the steps for completing a project from beginning to end.", "What could happen if you did not study for an exam? Analyze the situation.", "Compare a diligent student with a student who does not make an effort.", "If you were a teacher, how would you teach a student who has difficulty understanding?", "Why is critical thinking important for a student?"],
-      hil: ["Paano mo masolbar ang 25 x 18? Ipaathag ang mga tikang.", "Kon may PhP 500 ka, paano mo ini i-budget para sa isa ka semana?", "Kon may tatlo ka ka-deadline sa isa ka adlaw, paano mo ini i-manage?", "Ipaathag ang proseso sang paghimo sang project halin sa umpisa tubtob matapos.", "Ano ang mahimo matabo kon indi ka magtuon para sa exam? Ipaathag ang imo pag-analisar.", "Ihambal ang kinatuhayan sang maayo nga estudyante kag sang estudyante nga wala nagapanikasog.", "Kon ikaw ang teacher, paano mo tudluan ang estudyante nga budlay makaintindi?", "Ngaa importante ang critical thinking para sa estudyante?"],
+      hil: ["Paano mo masolbar ang 25 x 18? I-explain ang steps.", "Kon may PhP 500 ka, paano mo ini i-budget sa isa ka semana?", "Kon may tatlo ka deadlines sa isa ka adlaw, paano mo ini i-manage?", "I-explain ang proseso sang paghimo sang isa ka project halin umpisa tubtob matapos.", "Ano ang mahimo matabo kon indi ka magtuon para sa exam? I-analyze.", "I-compare ang isa ka maayo nga estudyante kag isa nga tamad.", "Kon ikaw ang teacher, paano mo tudluan ang estudyante nga budlay makaintindi?", "Ngaa importante ang critical thinking sa estudyante?"],
     }},
   ];
   const form = document.getElementById("participantForm");
@@ -30,10 +30,11 @@
   const next = document.getElementById("nextBtn");
   const back = document.getElementById("backBtn");
   const submit = document.getElementById("submitBtn");
+  const withdrawButton = document.getElementById("withdrawBtn");
   const statusBox = document.getElementById("collectStatus");
   const submitProgress = document.getElementById("submitProgress");
   const progress = document.querySelector(".progress-track");
-  const state = {step: 1, consent: false, birthplace: "", native_language: "", frequency: "3", debrief: "agree", ratings: {}, language: "en"};
+  const state = {step: 1, consent: false, birthplace: "", native_language: "", frequency: "3", ratings: {}, language: "en"};
   const makeUuid = () => window.crypto && typeof window.crypto.randomUUID === "function" ? window.crypto.randomUUID() : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === "x" ? r : (r & 3 | 8)).toString(16); });
   const storageGet = key => { try { return sessionStorage.getItem(key); } catch (_) { return null; } };
   const storageSet = (key, value) => { try { sessionStorage.setItem(key, value); } catch (_) { /* Keep the current page usable if storage is unavailable. */ } };
@@ -45,8 +46,6 @@
   }
   let sessionId = storageGet("fatigue-portal-session-id") || makeUuid();
   storageSet("fatigue-portal-session-id", sessionId);
-  let respondentCreated = storageGet("fatigue-portal-respondent-created") === "true";
-  let hasUploaded = storageGet("fatigue-portal-has-uploaded") === "true";
 
   function escapeAttr(value) {
     return String(value).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -75,7 +74,6 @@
       birthplace: document.getElementById("birthplace").value,
       native_language: document.getElementById("nativeLanguage").value,
       frequency: document.getElementById("frequency").value,
-      debrief: document.querySelector('input[name="debrief"]:checked')?.value || "agree",
       ratings: Object.fromEntries(tiers.map(t => [t.name, document.querySelector(`input[name="rating-${t.name}"]:checked`)?.value || ""])),
       language: state.language,
     };
@@ -94,7 +92,6 @@
     document.getElementById("nativeLanguage").value = saved.native_language || "";
     document.getElementById("frequency").value = saved.frequency || "3";
     document.getElementById("frequencyOut").value = saved.frequency || "3";
-    document.querySelector(`input[name="debrief"][value="${saved.debrief === "withdraw" ? "withdraw" : "agree"}"]`).checked = true;
     for (const task of tiers) {
       const rating = saved.ratings?.[task.name];
       if (rating) {
@@ -185,7 +182,10 @@
     const text = document.createElement("span"); text.textContent = message; statusBox.append(text);
     if (retry) {
       const button = document.createElement("button"); button.type = "button"; button.className = "button button-secondary"; button.textContent = retry === "delete" ? "Retry deletion" : "Retry submission";
-      button.addEventListener("click", () => form.dispatchEvent(new Event("submit", {bubbles: true, cancelable: true}))); statusBox.append(button);
+      button.addEventListener("click", () => retry === "delete"
+        ? withdrawParticipant()
+        : form.dispatchEvent(new Event("submit", {bubbles: true, cancelable: true})));
+      statusBox.append(button);
     }
     statusBox.hidden = false;
   }
@@ -221,18 +221,13 @@
     state.birthplace = "";
     state.native_language = "";
     state.frequency = "3";
-    state.debrief = "agree";
     state.ratings = {};
     state.language = language;
     respondentId = `WVSU-${makeUuid().replace(/-/g, "")}`;
     sessionId = makeUuid();
-    respondentCreated = false;
-    hasUploaded = false;
     storageRemove(STORAGE_KEY);
     storageSet(SESSION_KEY, respondentId);
     storageSet("fatigue-portal-session-id", sessionId);
-    storageRemove("fatigue-portal-respondent-created");
-    storageRemove("fatigue-portal-has-uploaded");
     document.getElementById("frequencyOut").value = "3";
     document.getElementById("frequencyError").textContent = "";
     document.getElementById("birthplaceError").textContent = "";
@@ -255,14 +250,9 @@
       message.textContent = language === "hil"
         ? "Ginkuha na ang datos sa aktibo nga sesyon sang app. Nagpangayo ang app sang pagtangtang sang imo mga rekord kag recording sa pagtuon."
         : "Withdrawal is complete. The deletion cannot be undone.";
-    } else if (kind === "local-withdrawal") {
-      title.textContent = "Session cleared";
-      message.textContent = "No respondent record or audio was uploaded. Your local answers have been reset.";
     } else {
       title.textContent = language === "hil" ? "Salamat sa paghuman sang buluhaton." : "Thank you for completing the task.";
-      message.textContent = language === "hil"
-        ? "Narekord ang imo pag-uyon upod sa datos sa database kag audio storage sang pagtuon."
-        : "Your agreement was recorded with your study data in the research database and audio storage.";
+      message.textContent = "Your data was submitted. If the withdrawal button is no longer available, you can still request withdrawal by contacting the researcher: [TODO: add researcher contact information].";
     }
     resetParticipantForm();
     document.getElementById("wizard").hidden = true;
@@ -347,39 +337,44 @@
   });
   back.addEventListener("click", () => showStep(state.step - 1));
 
+  async function withdrawParticipant() {
+    if (!window.confirm("Withdraw and delete my saved data? This cannot be undone. Your participant record and saved recordings will be deleted.")) return;
+    withdrawButton.disabled = true;
+    submit.disabled = true;
+    back.disabled = true;
+    showStatus("Deleting your saved data…");
+    const wakeMessage = attempt => showStatus(`The server may be waking up. Retrying in 10 seconds (${attempt}/6); startup can take up to a minute.`);
+    try {
+      const delRes = await fetchWithWake(`/api/respondent/${encodeURIComponent(respondentId)}`, {method: "DELETE"}, wakeMessage);
+      if (!delRes.ok) throw new Error(await responseError(delRes));
+      completeParticipant("deleted");
+    } catch (error) {
+      showStatus(`${error.message || "Deletion failed."} Your participant ID is retained so you can retry.`, "error", "delete");
+    } finally {
+      withdrawButton.disabled = false;
+      submit.disabled = false;
+      back.disabled = false;
+    }
+  }
+
+  withdrawButton.addEventListener("click", withdrawParticipant);
+
   form.addEventListener("submit", async event => {
     event.preventDefault();
-    const debriefChoice = document.querySelector('input[name="debrief"]:checked');
-    const debrief = debriefChoice?.value || "agree";
     if (state.step !== 4 || !allTasksReady()) {
       document.getElementById("taskError").textContent = "Complete each task card and choose a rating before debriefing.";
       showStep(3);
       return;
     }
     if (!validateScreening()) { showStep(2); return; }
-    if (debrief === "withdraw" && !window.confirm("Withdraw and delete all data saved for this participant? This cannot be undone.")) return;
-    submit.disabled = true; back.disabled = true;
-    submitProgress.hidden = debrief === "withdraw";
+    submit.disabled = true; back.disabled = true; withdrawButton.disabled = true;
+    submitProgress.hidden = false;
     submitProgress.setAttribute("aria-valuenow", "0");
     submitProgress.firstElementChild.style.width = "0%";
     const oldText = submit.textContent;
-    submit.textContent = debrief === "withdraw" ? "Deleting…" : "Submitting…";
+    submit.textContent = "Submitting…";
     const wakeMessage = attempt => showStatus(`The server may be waking up. Retrying in 10 seconds (${attempt}/6); startup can take up to a minute.`);
     try {
-      if (debrief === "withdraw") {
-        if (!respondentCreated && !hasUploaded) {
-          completeParticipant("local-withdrawal");
-          return;
-        }
-        const delRes = await fetchWithWake(`/api/respondent/${encodeURIComponent(respondentId)}`, {method: "DELETE"}, wakeMessage);
-        if (!delRes.ok) throw new Error(await responseError(delRes));
-        completeParticipant("deleted");
-        return;
-      }
-
-      // Mark before sending: if the response is lost, a later withdrawal still attempts deletion.
-      respondentCreated = true;
-      storageSet("fatigue-portal-respondent-created", "true");
       const respondentResponse = await fetchWithWake("/api/respondent", {
         method: "POST", headers: {"Content-Type": "application/json"},
         body: JSON.stringify({respondent_id: respondentId, birthplace: document.getElementById("birthplace").value.trim(), native_language: document.getElementById("nativeLanguage").value, hiligaynon_frequency_score: Number(document.getElementById("frequency").value)}),
@@ -399,17 +394,15 @@
         data.append("session_id", sessionId); data.append("audio", input.files[0]);
         const response = await fetchWithWake("/api/session", {method: "POST", body: data}, wakeMessage);
         if (!response.ok) throw new Error(await responseError(response));
-        hasUploaded = true;
-        storageSet("fatigue-portal-has-uploaded", "true");
         submitProgress.setAttribute("aria-valuenow", String(i + 1));
         submitProgress.firstElementChild.style.width = `${(i + 1) / files.length * 100}%`;
       }
       completeParticipant("submitted");
     } catch (error) {
-      showStatus(`${error.message || "Submission failed."} Your answers are still saved on this device. Check your connection and retry.`, "error", debrief === "withdraw" ? "delete" : true);
+      showStatus(`${error.message || "Submission failed."} Your answers are still saved on this device. Check your connection and retry.`, "error", true);
       submitProgress.hidden = true;
     } finally {
-      submit.disabled = false; back.disabled = false; submit.textContent = oldText;
+      submit.disabled = false; back.disabled = false; withdrawButton.disabled = false; submit.textContent = oldText;
     }
   });
 })();
