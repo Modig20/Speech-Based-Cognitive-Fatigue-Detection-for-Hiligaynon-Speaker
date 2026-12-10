@@ -43,7 +43,7 @@
 
     <section class="portal-card upload-panel" aria-labelledby="uploadTitle">
       <div class="section-heading"><div><p class="step-kicker">AUDIO INPUT</p><h2 id="uploadTitle">Analyze a recording</h2></div><span class="duration-chip">15-second analysis segments</span></div>
-      <label id="dropZone" class="drop-zone" for="audioFile"><span class="upload-icon" aria-hidden="true">↑</span><span class="drop-title">Choose or drop an audio file</span><span class="drop-subtitle">WAV, MP3, M4A, or OGG · long recordings can take a while to analyze</span><input id="audioFile" type="file" accept=".wav,.mp3,.m4a,.ogg,audio/wav,audio/mpeg,audio/mp4,audio/ogg" aria-describedby="fileInfo analysisStatus"></label>
+      <label id="dropZone" class="drop-zone" for="audioFile"><span class="upload-icon" aria-hidden="true">↑</span><span class="drop-title">Choose or drop an audio file</span><span class="drop-subtitle">WAV, MP3, M4A, or OGG · max {{ max_upload_mb }} MB · long recordings can take a while to analyze</span><input id="audioFile" type="file" data-max-upload-mb="{{ max_upload_mb }}" accept=".wav,.mp3,.m4a,.ogg,audio/wav,audio/mpeg,audio/mp4,audio/ogg" aria-describedby="fileInfo analysisStatus"></label>
       <div id="fileInfo" class="file-info" aria-live="polite"></div>
       <div id="analysisStatus" class="status-box" role="status" aria-live="polite" hidden></div>
     </section>
