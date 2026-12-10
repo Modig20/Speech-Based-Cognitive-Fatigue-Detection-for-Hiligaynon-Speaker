@@ -1,4 +1,5 @@
 import os
+import logging
 import threading
 import uuid
 from contextlib import asynccontextmanager
@@ -8,7 +9,7 @@ from typing import Optional
 
 import numpy as np
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
-from fastapi.responses import HTMLResponse, StreamingResponse
+from fastapi.responses import HTMLResponse, RedirectResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.requests import Request
@@ -24,6 +25,7 @@ from src.audio_processor import (
 from src.database import delete_participant_data, fetch_all_sessions, log_session, save_respondent, upload_audio_blob
 
 PROJECT_ROOT = Path(__file__).resolve().parent
+logger = logging.getLogger(__name__)
 MODEL_PATH = Path(os.getenv("MODEL_PATH", str(PROJECT_ROOT / "models" / "fatigue_cnn_attention.tflite")))
 if not MODEL_PATH.is_absolute():
     MODEL_PATH = PROJECT_ROOT / MODEL_PATH
@@ -61,12 +63,38 @@ def load_model():
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    global _interpreter, _input_index
     app.state.model_error = None
     try:
-        if load_model() is None:
+        interpreter = load_model()
+        if interpreter is None:
             app.state.model_error = MODEL_MISSING
+            logger.error("LiteRT model unavailable path=%s: %s", MODEL_PATH, MODEL_MISSING)
+        else:
+            with _interpreter_lock:
+                output_details = interpreter.get_output_details()
+                probs_out = next((o for o in output_details if len(o["shape"]) and int(o["shape"][-1]) == 3), None)
+                attn_out = next((o for o in output_details if len(o["shape"]) and int(o["shape"][-1]) == 375), None)
+                if probs_out is None or attn_out is None:
+                    raise RuntimeError("Model outputs must include shapes ending in 3 and 375")
+                warmup_input = np.zeros((1, 128, 1500, 1), dtype=np.float32)
+                interpreter.set_tensor(_input_index, warmup_input)
+                interpreter.invoke()
+                warmup_probs = np.asarray(interpreter.get_tensor(probs_out["index"]))
+                warmup_attention = np.asarray(interpreter.get_tensor(attn_out["index"]))
+            logger.info(
+                "LiteRT model ready path=%s input_shape=%s probabilities_shape=%s attention_shape=%s",
+                MODEL_PATH,
+                tuple(warmup_input.shape),
+                tuple(warmup_probs.shape),
+                tuple(warmup_attention.shape),
+            )
+            del warmup_input, warmup_probs, warmup_attention
     except Exception as exc:
+        _interpreter = None
+        _input_index = None
         app.state.model_error = str(exc)
+        logger.exception("LiteRT model startup failed path=%s: %s", MODEL_PATH, exc)
     yield
 
 
@@ -123,9 +151,9 @@ def graph_interpreter(stats: dict, probabilities: np.ndarray, peak_time: float) 
             "summary_hil": f"Ang pinakabantayan nga bahin ara sa mga {peak_time:.2f} segundo. Ang low-energy nga frames amo ang {stats['silent_frame_pct']:.1f}% sang file.", **stats}
 
 
-@app.get("/", response_class=HTMLResponse)
-async def index(request: Request):
-    return templates.TemplateResponse(request, "index.html")
+@app.api_route("/", methods=["GET", "HEAD"], include_in_schema=False)
+async def root_redirect():
+    return RedirectResponse(url="/collect")
 
 
 @app.get("/collect", response_class=HTMLResponse)
@@ -133,10 +161,22 @@ async def collect(request: Request):
     return templates.TemplateResponse(request, "collect.html", {"max_upload_mb": MAX_UPLOAD_MB})
 
 
+@app.get("/healthz")
+async def healthz(request: Request):
+    model_error = getattr(request.app.state, "model_error", None)
+    return {
+        "status": "ok",
+        "model_loaded": _interpreter is not None and model_error is None,
+        "model_path": str(MODEL_PATH),
+        "error": model_error,
+    }
+
+
 @app.get("/diagnose", response_class=HTMLResponse)
 async def diagnose(request: Request):
     model_error = request.app.state.model_error
-    return templates.TemplateResponse(request, "diagnose.html", {"model_available": MODEL_PATH.is_file() and not model_error, "model_missing_message": model_error or MODEL_MISSING, "max_upload_mb": MAX_UPLOAD_MB})
+    model_missing_message = MODEL_MISSING if not model_error or model_error == MODEL_MISSING else f"Model at models/fatigue_cnn_attention.tflite failed to load: {model_error}"
+    return templates.TemplateResponse(request, "diagnose.html", {"model_available": _interpreter is not None and not model_error, "model_missing_message": model_missing_message, "max_upload_mb": MAX_UPLOAD_MB})
 
 
 @app.post("/api/respondent")
